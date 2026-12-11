@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "wp-login-doctor"
+version = "1.0.0"
+description = "Audit a WordPress login activity CSV export for brute-force bursts, credential stuffing, password spraying, success after failures, failures against unknown usernames, admin logins outside business hours, logins from a new IP, and IPs that kept failing after a lockout"
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.9"
+
+[project.scripts]
+wp-login-doctor = "wp_login_doctor:main_entry"
+
+[tool.setuptools]
+py-modules = ["wp_login_doctor"]

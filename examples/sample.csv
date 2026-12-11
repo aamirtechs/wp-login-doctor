@@ -1,0 +1,111 @@
+timestamp,username,result,ip,user_agent,country,role,failure_reason,event_type
+2026-12-04 07:59,alice,success,203.0.113.10,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,administrator,,login
+2026-12-04 08:00,alice,success,203.0.113.10,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,administrator,,login
+2026-12-04 09:00,alice,success,203.0.113.10,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,administrator,,login
+2026-12-04 10:00,alice,success,203.0.113.10,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,administrator,,login
+2026-12-04 11:00,alice,success,198.51.100.7,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,administrator,,login
+2026-12-04 18:00,alice,success,203.0.113.10,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,administrator,,login
+2026-12-05 10:00,alice,success,203.0.113.10,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,administrator,,login
+2026-12-04 12:00,bob,failure,45.33.22.11,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,editor,incorrect password,login
+2026-12-04 12:01,bob,failure,45.33.22.11,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,editor,incorrect password,login
+2026-12-04 12:02,bob,failure,45.33.22.11,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,editor,incorrect password,login
+2026-12-04 12:03,bob,failure,45.33.22.11,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,editor,incorrect password,login
+2026-12-04 12:04,bob,failure,45.33.22.11,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,editor,incorrect password,login
+2026-12-04 12:05,bob,failure,45.33.22.11,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,editor,incorrect password,login
+2026-12-04 12:06,bob,failure,45.33.22.11,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,editor,incorrect password,login
+2026-12-04 12:07,bob,failure,45.33.22.11,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,editor,incorrect password,login
+2026-12-04 12:08,bob,failure,45.33.22.11,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,editor,incorrect password,login
+2026-12-04 12:09,bob,failure,45.33.22.11,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,editor,incorrect password,login
+2026-12-04 12:10,bob,failure,45.33.22.11,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,editor,incorrect password,login
+2026-12-04 12:11,bob,failure,45.33.22.11,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,editor,incorrect password,login
+2026-12-04 12:35,bob,success,45.33.22.11,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,editor,,login
+2026-12-04 13:00,carol,failure,45.33.22.12,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,subscriber,incorrect password,login
+2026-12-04 13:01,carol,failure,45.33.22.12,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,subscriber,incorrect password,login
+2026-12-04 13:02,carol,failure,45.33.22.12,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,subscriber,incorrect password,login
+2026-12-04 13:03,carol,failure,45.33.22.12,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,subscriber,incorrect password,login
+2026-12-04 13:04,carol,failure,45.33.22.12,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,subscriber,incorrect password,login
+2026-12-04 13:05,carol,failure,45.33.22.12,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,subscriber,incorrect password,login
+2026-12-04 13:06,carol,failure,45.33.22.12,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,subscriber,incorrect password,login
+2026-12-04 13:07,carol,failure,45.33.22.12,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,subscriber,incorrect password,login
+2026-12-04 13:08,carol,failure,45.33.22.12,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,subscriber,incorrect password,login
+2026-12-04 13:09,carol,failure,45.33.22.12,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,subscriber,incorrect password,login
+2026-12-04 14:00,dave,failure,45.33.22.13,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,subscriber,incorrect password,login
+2026-12-04 14:01,dave,failure,45.33.22.13,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,subscriber,incorrect password,login
+2026-12-04 14:02,dave,failure,45.33.22.13,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,subscriber,incorrect password,login
+2026-12-04 14:03,dave,failure,45.33.22.13,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,subscriber,incorrect password,login
+2026-12-04 14:04,dave,failure,45.33.22.13,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,subscriber,incorrect password,login
+2026-12-04 14:05,dave,failure,45.33.22.13,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,subscriber,incorrect password,login
+2026-12-04 14:06,dave,failure,45.33.22.13,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,subscriber,incorrect password,login
+2026-12-04 14:07,dave,failure,45.33.22.13,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,subscriber,incorrect password,login
+2026-12-04 14:08,dave,failure,45.33.22.13,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,subscriber,incorrect password,login
+2026-12-04 15:00,eve,failure,45.33.22.14,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,subscriber,incorrect password,login
+2026-12-04 16:00,eve,failure,45.33.22.14,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,subscriber,incorrect password,login
+2026-12-04 16:01,eve,failure,45.33.22.14,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,subscriber,incorrect password,login
+2026-12-04 16:02,eve,failure,45.33.22.14,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,subscriber,incorrect password,login
+2026-12-04 16:03,eve,failure,45.33.22.14,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,subscriber,incorrect password,login
+2026-12-04 16:04,eve,failure,45.33.22.14,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,subscriber,incorrect password,login
+2026-12-04 16:05,eve,failure,45.33.22.14,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,subscriber,incorrect password,login
+2026-12-04 16:06,eve,failure,45.33.22.14,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,subscriber,incorrect password,login
+2026-12-04 16:07,eve,failure,45.33.22.14,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,subscriber,incorrect password,login
+2026-12-04 16:08,eve,failure,45.33.22.14,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,subscriber,incorrect password,login
+2026-12-04 17:00,mallory,failure,91.198.5.20,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,,incorrect password,login
+2026-12-04 17:01,oscar,failure,91.198.5.20,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,,incorrect password,login
+2026-12-04 17:02,peggy,failure,91.198.5.20,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,,incorrect password,login
+2026-12-04 17:03,trent,failure,91.198.5.20,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,,incorrect password,login
+2026-12-04 17:04,victor,failure,91.198.5.20,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,,incorrect password,login
+2026-12-04 17:05,walter,failure,91.198.5.20,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,,incorrect password,login
+2026-12-04 17:10,mallory,failure,91.198.5.21,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,,incorrect password,login
+2026-12-04 17:11,oscar,failure,91.198.5.21,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,,incorrect password,login
+2026-12-04 17:12,peggy,failure,91.198.5.21,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,,incorrect password,login
+2026-12-04 17:13,trent,failure,91.198.5.21,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,,incorrect password,login
+2026-12-04 17:14,victor,failure,91.198.5.21,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,,incorrect password,login
+2026-12-04 17:20,mallory,failure,91.198.5.22,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,,incorrect password,login
+2026-12-04 17:21,oscar,failure,91.198.5.22,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,,incorrect password,login
+2026-12-04 17:22,peggy,failure,91.198.5.22,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,,incorrect password,login
+2026-12-04 17:23,trent,failure,91.198.5.22,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,,incorrect password,login
+2026-12-04 09:00,erin,failure,203.0.113.50,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,subscriber,incorrect password,login
+2026-12-04 11:00,erin,failure,203.0.113.51,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,subscriber,incorrect password,login
+2026-12-04 13:00,erin,failure,203.0.113.52,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,subscriber,incorrect password,login
+2026-12-04 15:00,erin,failure,203.0.113.53,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,subscriber,incorrect password,login
+2026-12-04 17:00,erin,failure,203.0.113.54,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,subscriber,incorrect password,login
+2026-12-04 09:30,frank,failure,203.0.113.60,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,subscriber,incorrect password,login
+2026-12-04 11:30,frank,failure,203.0.113.61,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,subscriber,incorrect password,login
+2026-12-04 13:30,frank,failure,203.0.113.62,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,subscriber,incorrect password,login
+2026-12-04 15:30,frank,failure,203.0.113.63,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,subscriber,incorrect password,login
+2026-12-04 08:30,admin,failure,185.220.1.5,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,,incorrect password,login
+2026-12-04 08:31,root,failure,185.220.1.6,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,,incorrect password,login
+2026-12-04 08:32,test,failure,185.220.1.7,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,,incorrect password,login
+2026-12-04 08:33,user,failure,185.220.1.8,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,,incorrect password,login
+2026-12-04 08:34,administrator,failure,185.220.1.9,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,,incorrect password,login
+2026-12-04 18:00,oscar,lockout,103.21.5.9,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,,too many failed attempts,login
+2026-12-04 18:05,oscar,failure,103.21.5.9,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,,incorrect password,login
+2026-12-04 18:10,oscar,failure,103.21.5.9,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,,incorrect password,login
+2026-12-04 18:15,oscar,failure,103.21.5.9,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,,incorrect password,login
+2026-12-04 18:20,oscar,failure,103.21.5.9,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,,incorrect password,login
+2026-12-04 19:00,peggy,lockout,103.21.5.10,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,,too many failed attempts,login
+2026-12-04 19:05,peggy,failure,103.21.5.10,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,,incorrect password,login
+2026-12-04 08:00,heidi,failure,198.51.100.30,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,subscriber,incorrect password,login
+2026-12-04 09:00,heidi,failure,198.51.100.30,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,subscriber,incorrect password,login
+2026-12-04 10:00,heidi,failure,198.51.100.30,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,subscriber,incorrect password,login
+2026-12-04 11:00,heidi,failure,198.51.100.30,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,subscriber,incorrect password,login
+2026-12-04 12:00,heidi,failure,198.51.100.30,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,subscriber,incorrect password,login
+2026-12-04 13:00,heidi,failure,198.51.100.30,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,subscriber,incorrect password,login
+2026-12-04 14:00,heidi,failure,198.51.100.30,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,subscriber,incorrect password,login
+2026-12-04 15:00,heidi,failure,198.51.100.30,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,subscriber,incorrect password,login
+2026-12-04 16:00,heidi,failure,198.51.100.30,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,subscriber,incorrect password,login
+2026-12-04 17:00,heidi,failure,198.51.100.30,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,subscriber,incorrect password,login
+2026-12-04 20:00,heidi,success,198.51.100.30,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,subscriber,,login
+2026-12-04 08:00,grace,failure,198.51.100.31,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,subscriber,incorrect password,login
+2026-12-04 09:00,grace,failure,198.51.100.31,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,subscriber,incorrect password,login
+2026-12-04 10:00,grace,failure,198.51.100.31,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,subscriber,incorrect password,login
+2026-12-04 11:00,grace,failure,198.51.100.31,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,subscriber,incorrect password,login
+2026-12-04 12:00,grace,failure,198.51.100.31,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,subscriber,incorrect password,login
+2026-12-04 13:00,grace,failure,198.51.100.31,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,subscriber,incorrect password,login
+2026-12-04 14:00,grace,failure,198.51.100.31,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,subscriber,incorrect password,login
+2026-12-04 15:00,grace,failure,198.51.100.31,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,subscriber,incorrect password,login
+2026-12-04 16:00,grace,failure,198.51.100.31,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,subscriber,incorrect password,login
+2026-12-04 20:00,grace,success,198.51.100.31,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,subscriber,,login
+2026-12-04 21:00,ivan,failure
+not-a-date,judy,failure,203.0.113.99,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,subscriber,incorrect password,login
+2026-12-04 21:30,karl,maybe,203.0.113.99,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,subscriber,,login
+2026-12-04 21:35,,failure,203.0.113.99,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,subscriber,incorrect password,login

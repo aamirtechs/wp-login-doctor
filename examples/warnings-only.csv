@@ -1,0 +1,4 @@
+timestamp,username,result,ip,user_agent,country,role,failure_reason,event_type
+2026-12-04 07:59,alice,success,203.0.113.10,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,administrator,,login
+2026-12-04 09:00,alice,success,203.0.113.10,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,administrator,,login
+2026-12-04 11:00,alice,success,198.51.100.7,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,administrator,,login

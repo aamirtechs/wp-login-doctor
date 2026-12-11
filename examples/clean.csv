@@ -1,0 +1,5 @@
+timestamp,username,result,ip,user_agent,country,role,failure_reason,event_type
+2026-12-04 09:00,alice,success,203.0.113.10,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,administrator,,login
+2026-12-04 10:00,alice,success,203.0.113.10,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,administrator,,login
+2026-12-04 09:15,bob,failure,203.0.113.20,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,editor,incorrect password,login
+2026-12-04 09:30,bob,success,203.0.113.20,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,editor,,login
