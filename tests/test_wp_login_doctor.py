@@ -747,6 +747,30 @@ class TestAdminOutsideHours(unittest.TestCase):
             findings_by_rule(findings, "admin-outside-hours"), [])
 
 
+
+class TestEmptyUserAgent(unittest.TestCase):
+    def test_blank_user_agent_on_success_warns(self):
+        text = HEADER + row(agent="") + row(user="bob")
+        _, findings = audit_text(text)
+        flagged = findings_by_rule(findings, "empty-user-agent")
+        self.assertEqual(len(flagged), 1)
+        self.assertEqual(flagged[0].severity, "warning")
+        self.assertEqual(len(findings), 1)
+
+    def test_blank_user_agent_on_failure_not_flagged(self):
+        text = HEADER + row(result="failure", agent="",
+                            reason="incorrect password")
+        _, findings = audit_text(text)
+        self.assertEqual(findings_by_rule(findings, "empty-user-agent"), [])
+
+    def test_missing_user_agent_column_skips_check(self):
+        header = ("timestamp,username,result,ip,country,role,"
+                  "failure_reason,event_type\n")
+        text = (header + "2026-12-04 09:00,alice,success,"
+                "203.0.113.10,US,subscriber,,login\n")
+        _, findings = audit_text(text)
+        self.assertEqual(findings_by_rule(findings, "empty-user-agent"), [])
+
 class TestNewIpLogin(unittest.TestCase):
     """New IP logins need a baseline of earlier events."""
 

@@ -89,6 +89,7 @@ check treats administrator and admin as admin roles.
 | invalid-result | error | Row with a result that is not success, failure, or lockout, skipped |
 | admin-outside-hours | warning | Successful admin login outside `--business-hours` (default 08:00-18:00) or on a weekend |
 | new-ip-login | warning | Successful login from an IP never seen before for that user |
+| empty-user-agent | warning | Successful login with no user agent recorded |
 
 ## Example: sample audit
 
