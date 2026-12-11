@@ -1,0 +1,1091 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WP Login Doctor - AamirTechs</title>
+<style>
+:root{--navy:#0b1f3a;--gold:#d4a72c;--bg:#f6f8fb;--ink:#1c2733;--muted:#5b6b7c;--line:#d9e1ea}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;background:var(--bg);color:var(--ink)}
+header{background:var(--navy);color:#fff;padding:28px 20px;border-bottom:4px solid var(--gold)}
+header .wrap{max-width:880px;margin:0 auto}
+header h1{margin:0 0 6px;font-size:1.6rem}
+header p{margin:0;color:#c8d4e4}
+main{max-width:880px;margin:24px auto;padding:0 20px}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:20px;box-shadow:0 1px 3px rgba(11,31,58,.08)}
+label{display:block;font-weight:600;margin:14px 0 6px}
+.card>label:first-child{margin-top:0}
+textarea{width:100%;min-height:180px;padding:10px;border:1px solid var(--line);border-radius:8px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.85rem}
+textarea.small{min-height:110px}
+input[type=text],input[type=number],select{padding:8px 10px;border:1px solid var(--line);border-radius:8px;font-size:.95rem;width:100%}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:4px}
+.grid label{margin:0 0 6px}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+button{background:var(--navy);color:#fff;border:0;border-radius:8px;padding:10px 18px;font-size:.95rem;cursor:pointer}
+button.alt{background:#fff;color:var(--navy);border:1px solid var(--navy)}
+button.gold{background:var(--gold);color:#0b1f3a;font-weight:600}
+pre{background:#0b1f3a;color:#eef3f9;border-radius:8px;padding:16px;overflow-x:auto;white-space:pre-wrap;word-break:break-word;min-height:60px;font-size:.85rem}
+footer{max-width:880px;margin:0 auto 32px;padding:0 20px;color:var(--muted);font-size:.9rem}
+footer a{color:var(--navy)}
+.hint{color:var(--muted);font-size:.85rem;margin-top:6px;font-weight:400}
+</style>
+</head>
+<body>
+<header><div class="wrap"><h1>WP Login Doctor</h1><p>Audit a WordPress login activity CSV export for brute-force bursts, credential stuffing, password spraying, and other login abuse.</p></div></header>
+<main><div class="card">
+<label for="file">Input CSV file</label>
+<input type="file" id="file" accept=".csv,text/csv">
+<label for="input">Or paste the WordPress login activity export CSV</label>
+<textarea id="input" spellcheck="false" placeholder="Paste a WordPress login activity export CSV here, or load the sample."></textarea>
+<label for="users-file">Users file <span class="hint">(--users-file, optional)</span></label>
+<input type="file" id="users-file" accept=".txt,text/plain">
+<label for="users-input">Or paste the real usernames list <span class="hint">(one username per line; leave empty to flag only the built-in probe names)</span></label>
+<textarea id="users-input" class="small" spellcheck="false" placeholder="alice"></textarea>
+<label>Options</label>
+<div class="grid">
+<div><label for="opt-burst-count">Burst count <span class="hint">(--burst-count)</span></label><input type="number" id="opt-burst-count" step="1" value="10"></div>
+<div><label for="opt-burst-minutes">Burst minutes <span class="hint">(--burst-minutes)</span></label><input type="number" id="opt-burst-minutes" step="1" value="60"></div>
+<div><label for="opt-stuffing">Stuffing users <span class="hint">(--stuffing-users)</span></label><input type="number" id="opt-stuffing" step="1" value="5"></div>
+<div><label for="opt-spray-ips">Spray IPs <span class="hint">(--spray-ips)</span></label><input type="number" id="opt-spray-ips" step="1" value="5"></div>
+<div><label for="opt-spray-hours">Spray hours <span class="hint">(--spray-hours)</span></label><input type="number" id="opt-spray-hours" step="1" value="24"></div>
+<div><label for="opt-business">Business hours <span class="hint">(--business-hours)</span></label><input type="text" id="opt-business" value="08:00-18:00" placeholder="08:00-18:00"></div>
+<div><label for="opt-asof">As of date <span class="hint">(--as-of, blank means now)</span></label><input type="text" id="opt-asof" value="2026-12-06" placeholder="2026-12-06"></div>
+<div><label for="opt-format">Output <span class="hint">(--json)</span></label><select id="opt-format"><option value="text">Text</option><option value="json">JSON</option></select></div>
+</div>
+<div class="row"><button class="gold" id="run" type="button">Run check</button><button class="alt" id="sample" type="button">Load sample</button><button class="alt" id="download" type="button">Download report</button></div>
+<label for="out">Report</label>
+<pre id="out">Your report will appear here.</pre>
+</div></main>
+<footer>
+<p>Built by AamirTechs. <a href="https://aamirtechs.github.io/">All tools</a> | <a href="https://github.com/aamirtechs/wp-login-doctor">Source</a></p>
+<p>Privacy: this tool runs 100% in your browser, nothing is uploaded.</p>
+</footer>
+<script id="core">
+// here, and timestamps are {micro, y, mo, d, h, mi}: BigInt microseconds
+// since the epoch (the UTC instant) plus the wall-clock fields as written,
+// which is what strftime in the CLI reports.
+var PY_WS_CLASS = "\\t\\n\\v\\f\\r \\x1c-\\x1f\\x85\\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000";
+var PY_STRIP_RE = new RegExp("^[" + PY_WS_CLASS + "]+|[" + PY_WS_CLASS + "]+$", "g");
+function pyStrip(s) { return String(s).replace(PY_STRIP_RE, ""); }
+function cpLen(s) { return Array.from(String(s)).length; }
+function padRightCp(s, w) {
+  s = String(s);
+  var n = cpLen(s);
+  while (n < w) { s += " "; n++; }
+  return s;
+}
+function padLeftCp(s, w) {
+  s = String(s);
+  var n = cpLen(s);
+  while (n < w) { s = " " + s; n++; }
+  return s;
+}
+function truncCp(s, n) { return Array.from(String(s)).slice(0, n).join(""); }
+function cmpPyStr(a, b) {
+  var aa = Array.from(String(a)), bb = Array.from(String(b));
+  var n = Math.min(aa.length, bb.length);
+  for (var i = 0; i < n; i++) {
+    var ca = aa[i].codePointAt(0), cb = bb[i].codePointAt(0);
+    if (ca !== cb) return ca < cb ? -1 : 1;
+  }
+  if (aa.length === bb.length) return 0;
+  return aa.length < bb.length ? -1 : 1;
+}
+var NON_PRINTABLE_RE = /[\p{Cc}\p{Cf}\p{Cs}\p{Co}\p{Zl}\p{Zp}\p{Zs}]/u;
+function pyIsPrintable(ch, cp) {
+  if (cp === 0x20) return true;
+  return !NON_PRINTABLE_RE.test(ch);
+}
+function hexPad(cp, w) {
+  var h = cp.toString(16);
+  while (h.length < w) h = "0" + h;
+  return h;
+}
+function pyRepr(s) {
+  // Mirrors CPython repr() of a str.
+  s = String(s);
+  var quote = "'";
+  if (s.indexOf("'") >= 0 && s.indexOf('"') < 0) quote = '"';
+  var out = quote;
+  for (const ch of s) {
+    var cp = ch.codePointAt(0);
+    if (ch === quote || ch === "\\") out += "\\" + ch;
+    else if (ch === "\n") out += "\\n";
+    else if (ch === "\r") out += "\\r";
+    else if (ch === "\t") out += "\\t";
+    else if (pyIsPrintable(ch, cp)) out += ch;
+    else if (cp < 0x100) out += "\\x" + hexPad(cp, 2);
+    else if (cp < 0x10000) out += "\\u" + hexPad(cp, 4);
+    else out += "\\U" + hexPad(cp, 8);
+  }
+  return out + quote;
+}
+// CSV parsing with CPython csv module semantics (lenient quoting, CR, LF or
+// CRLF row endings, quotes only special at the start of a field). A line
+// with no characters at all yields a zero-field row, like the csv module.
+function parseCsvRows(text) {
+  text = String(text).replace(/^\uFEFF/, "");
+  var rows = [], row = [], field = "";
+  var state = 0; // 0 = start of field, 1 = in field, 2 = in quoted field, 3 = quote seen in quoted field
+  var skipLF = false, touched = false;
+  function endField() { row.push(field); field = ""; }
+  function endRow() {
+    if (!touched && row.length === 0 && field === "") rows.push([]);
+    else { endField(); rows.push(row); }
+    row = []; touched = false;
+  }
+  for (var i = 0; i < text.length; i++) {
+    var ch = text[i];
+    if (skipLF) { skipLF = false; if (ch === "\n") continue; }
+    if (state === 2) {
+      if (ch === '"') state = 3;
+      else field += ch;
+      continue;
+    }
+    if (state === 3) {
+      if (ch === '"') { field += '"'; state = 2; continue; }
+      state = 1;
+    }
+    if (ch === ",") { endField(); state = 0; touched = true; continue; }
+    if (ch === "\r" || ch === "\n") {
+      endRow(); state = 0;
+      if (ch === "\r") skipLF = true;
+      continue;
+    }
+    if (state === 0 && ch === '"') { state = 2; touched = true; continue; }
+    field += ch; state = 1; touched = true;
+  }
+  if (state !== 0 || row.length > 0 || field !== "") endRow();
+  return rows;
+}
+function isLeap(y) { return (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0; }
+var MONTH_DAYS = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+function validDate(y, mo, d) {
+  if (y < 1 || y > 9999 || mo < 1 || mo > 12 || d < 1) return false;
+  var dim = MONTH_DAYS[mo - 1] + (mo === 2 && isLeap(y) ? 1 : 0);
+  return d <= dim;
+}
+function daysFromCivil(y, m, d) {
+  var yy = m <= 2 ? y - 1 : y;
+  var era = Math.floor(yy / 400);
+  var yoe = yy - era * 400;
+  var mp = (m + 9) % 12;
+  var doy = Math.floor((153 * mp + 2) / 5) + d - 1;
+  var doe = yoe * 365 + Math.floor(yoe / 4) - Math.floor(yoe / 100) + doy;
+  return era * 146097 + doe - 719468;
+}
+function civilFromDays(z) {
+  z += 719468;
+  var era = Math.floor(z / 146097);
+  var doe = z - era * 146097;
+  var yoe = Math.floor((doe - Math.floor(doe / 1460) + Math.floor(doe / 36524) - Math.floor(doe / 146096)) / 365);
+  var y = yoe + era * 400;
+  var doy = doe - (365 * yoe + Math.floor(yoe / 4) - Math.floor(yoe / 100));
+  var mp = Math.floor((5 * doy + 2) / 153);
+  var d = doy - Math.floor((153 * mp + 2) / 5) + 1;
+  var mo = mp < 10 ? mp + 3 : mp - 9;
+  return { y: mo <= 2 ? y + 1 : y, mo: mo, d: d };
+}
+function isoWeek1Monday(y) {
+  var jan4 = daysFromCivil(y, 1, 4);
+  var dow = (((jan4 + 3) % 7) + 7) % 7; // Monday = 0; epoch day 0 was a Thursday
+  return jan4 - dow;
+}
+function isoWeeksInYear(y) {
+  var jan1 = daysFromCivil(y, 1, 1);
+  var dow = (((jan1 + 3) % 7) + 7) % 7;
+  return (dow === 3 || (dow === 2 && isLeap(y))) ? 53 : 52;
+}
+function makeTs(y, mo, d, h, mi, s, micro, offsetSec) {
+  var epochSec = daysFromCivil(y, mo, d) * 86400 + h * 3600 + mi * 60 + s - (offsetSec || 0);
+  return { micro: BigInt(epochSec) * 1000000n + BigInt(micro), y: y, mo: mo, d: d, h: h, mi: mi };
+}
+function floorDivBig(a, b) {
+  var q = a / b;
+  if (a % b !== 0n && a < 0n) q -= 1n;
+  return q;
+}
+function daysBetween(asOf, ts) {
+  // (as_of - ts).days: timedelta days, floored.
+  return Number(floorDivBig(asOf.micro - ts.micro, 86400000000n));
+}
+function nowTs() {
+  var micro = BigInt(Date.now()) * 1000n;
+  var totalSec = floorDivBig(micro, 1000000n);
+  var days = floorDivBig(totalSec, 86400n);
+  var rem = totalSec - days * 86400n;
+  var c = civilFromDays(Number(days));
+  return { micro: micro, y: c.y, mo: c.mo, d: c.d, h: Number(rem / 3600n), mi: Number((rem % 3600n) / 60n) };
+}
+function p2(n) { return (n < 10 ? "0" : "") + n; }
+function fmtDate(ts) { return ts.y + "-" + p2(ts.mo) + "-" + p2(ts.d); }
+function fmtDateTime(ts) { return fmtDate(ts) + " " + p2(ts.h) + ":" + p2(ts.mi); }
+function parseIsoOffset(off) {
+  if (off === "") return 0;
+  var om = /^([+-])(\d{2})(?::?(\d{2}))?(?::?(\d{2}))?$/.exec(off);
+  if (!om) return null;
+  var oh = +om[2], omi = om[3] === undefined ? 0 : +om[3], osec = om[4] === undefined ? 0 : +om[4];
+  if (oh > 23 || omi > 59 || osec > 59) return null;
+  return (om[1] === "-" ? -1 : 1) * (oh * 3600 + omi * 60 + osec);
+}
+function parseIsoTime(t) {
+  var m = /^(\d{1,2})(?::(\d{2}))?(?::(\d{2}))?(?:[.,](\d+))?(.*)$/.exec(t);
+  if (!m) return null;
+  var h = +m[1];
+  var mi = m[2] === undefined ? null : +m[2];
+  var sec = m[3] === undefined ? null : +m[3];
+  var micro = m[4] === undefined ? 0 : parseInt((m[4] + "000000").slice(0, 6), 10);
+  var rest = m[5];
+  if (mi === null && sec === null && m[4] === undefined && rest !== "" &&
+      !/^[+-]/.test(rest) && rest !== "Z" && rest !== "z") {
+    // Basic-format time: HH, HHMM or HHMMSS, then fraction or offset.
+    var bm = /^(\d{2})(\d{2})?(\d{2})?(?:[.,](\d+))?(.*)$/.exec(t);
+    if (!bm) return null;
+    h = +bm[1];
+    mi = bm[2] === undefined ? 0 : +bm[2];
+    sec = bm[3] === undefined ? 0 : +bm[3];
+    micro = bm[4] === undefined ? 0 : parseInt((bm[4] + "000000").slice(0, 6), 10);
+    rest = bm[5];
+  }
+  if (mi === null) mi = 0;
+  if (sec === null) sec = 0;
+  var offsetSec = parseIsoOffset(rest);
+  if (offsetSec === null) return null;
+  if (h > 23 || mi > 59 || sec > 59) return null;
+  return { h: h, mi: mi, s: sec, micro: micro, offsetSec: offsetSec };
+}
+function isoParse(s) {
+  // Mirrors datetime.fromisoformat on Python 3.11 and newer.
+  var m, y, mo, d, rest;
+  if ((m = /^(\d{4})-W(\d{2})-(\d)/.exec(s))) {
+    var wy = +m[1], wk = +m[2], wd = +m[3];
+    if (wk < 1 || wk > isoWeeksInYear(wy) || wd < 1 || wd > 7) return null;
+    var c = civilFromDays(isoWeek1Monday(wy) + (wk - 1) * 7 + (wd - 1));
+    y = c.y; mo = c.mo; d = c.d;
+    rest = s.slice(m[0].length);
+  } else if ((m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s))) {
+    y = +m[1]; mo = +m[2]; d = +m[3];
+    if (!validDate(y, mo, d)) return null;
+    rest = s.slice(m[0].length);
+  } else if ((m = /^(\d{4})(\d{2})(\d{2})/.exec(s))) {
+    y = +m[1]; mo = +m[2]; d = +m[3];
+    if (!validDate(y, mo, d)) return null;
+    rest = s.slice(m[0].length);
+  } else return null;
+  if (rest === "") return makeTs(y, mo, d, 0, 0, 0, 0, 0);
+  var tm = parseIsoTime(rest.slice(1));
+  if (!tm) return null;
+  return makeTs(y, mo, d, tm.h, tm.mi, tm.s, tm.micro, tm.offsetSec);
+}
+var STRPTIME = [
+  { re: /^(\d{4})-(\d{1,2})-(\d{1,2})T(\d{1,2}):(\d{1,2}):(\d{1,2})$/, kind: "ymd", time: "hms" },
+  { re: /^(\d{4})-(\d{1,2})-(\d{1,2})\s+(\d{1,2}):(\d{1,2}):(\d{1,2})$/, kind: "ymd", time: "hms" },
+  { re: /^(\d{4})-(\d{1,2})-(\d{1,2})\s+(\d{1,2}):(\d{1,2})$/, kind: "ymd", time: "hm" },
+  { re: /^(\d{4})-(\d{1,2})-(\d{1,2})$/, kind: "ymd", time: "" },
+  { re: /^(\d{1,2})\/(\d{1,2})\/(\d{4})\s+(\d{1,2}):(\d{1,2})$/, kind: "dmy", time: "hm" },
+  { re: /^(\d{1,2})\/(\d{1,2})\/(\d{4})\s+(\d{1,2}):(\d{1,2})$/, kind: "mdy", time: "hm" },
+  { re: /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/, kind: "dmy", time: "" },
+  { re: /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/, kind: "mdy", time: "" }
+];
+function tryStrptime(t, spec) {
+  var m = spec.re.exec(t);
+  if (!m) return null;
+  var y, mo, d, h = 0, mi = 0, s = 0;
+  if (spec.kind === "ymd") { y = +m[1]; mo = +m[2]; d = +m[3]; }
+  else if (spec.kind === "dmy") { d = +m[1]; mo = +m[2]; y = +m[3]; }
+  else { mo = +m[1]; d = +m[2]; y = +m[3]; }
+  if (spec.time === "hms") { h = +m[4]; mi = +m[5]; s = +m[6]; }
+  else if (spec.time === "hm") { h = +m[4]; mi = +m[5]; }
+  if (!validDate(y, mo, d)) return null;
+  if (h > 23 || mi > 59 || s > 59) return null;
+  return makeTs(y, mo, d, h, mi, s, 0, 0);
+}
+function parseTimestamp(text) {
+  if (text === null || text === undefined) return null;
+  var t = pyStrip(String(text));
+  if (!t) return null;
+  var cand = t;
+  if (/[Zz]$/.test(cand)) cand = cand.slice(0, -1) + "+00:00";
+  var parsed = isoParse(cand);
+  if (parsed) return parsed;
+  for (var i = 0; i < STRPTIME.length; i++) {
+    parsed = tryStrptime(cand, STRPTIME[i]);
+    if (parsed) return parsed;
+  }
+  return null;
+}
+function parseCount(text) {
+  // Returns {value: BigInt or null, valid: bool}, mirroring parse_count.
+  if (text === null || text === undefined) return { value: null, valid: true };
+  var t = pyStrip(String(text)).split(",").join("");
+  if (t === "") return { value: null, valid: true };
+  var m = /^([+-]?)([0-9](?:_?[0-9])*)$/.exec(t);
+  if (!m) return { value: null, valid: false };
+  var v = BigInt(m[2].replace(/_/g, ""));
+  if (m[1] === "-") v = -v;
+  if (v < 0n) return { value: null, valid: false };
+  return { value: v, valid: true };
+}
+function parseSemicolonList(text) {
+  if (text === null || text === undefined) return [];
+  return String(text).split(";").map(function (item) { return pyStrip(item); })
+    .filter(function (item) { return item !== ""; });
+}
+// Pure logic port of wp_login_doctor.py. No DOM access in this
+// block. Timestamps are the {micro, y, mo, d, h, mi} shape from the
+// shared helpers; micro is BigInt microseconds since the epoch.
+var PROBE_USERNAMES = { "admin": 1, "administrator": 1, "test": 1, "root": 1, "user": 1 };
+var SUCCESS_RESULTS = { "success": 1, "successful": 1, "succeeded": 1 };
+var FAILURE_RESULTS = { "failure": 1, "failed": 1, "fail": 1 };
+var LOCKOUT_RESULTS = { "lockout": 1, "locked": 1, "locked out": 1, "blocked": 1 };
+var ADMIN_ROLES = { "administrator": 1, "admin": 1 };
+var WEEKDAY_NAMES = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+function findColumn(header, names) {
+  for (var i = 0; i < names.length; i++) {
+    if (header.indexOf(names[i]) >= 0) return names[i];
+  }
+  return null;
+}
+function Finding(subject, rule, severity, message) {
+  return { subject: subject, rule: rule, severity: severity, message: message };
+}
+function findingStr(f) {
+  return f.severity.toUpperCase() + " [" + f.rule + "] " + f.subject + ": " + f.message;
+}
+function pyCasefold(s) {
+  return String(s).toLowerCase()
+    .replace(/\u00df/g, "ss")
+    .replace(/\u03c2/g, "\u03c3")
+    .replace(/\ufb00/g, "ff").replace(/\ufb01/g, "fi")
+    .replace(/\ufb02/g, "fl").replace(/\ufb03/g, "ffi")
+    .replace(/\ufb04/g, "ffl").replace(/\ufb05/g, "st")
+    .replace(/\ufb06/g, "st");
+}
+var PY_WS_SPLIT_RE = new RegExp("[" + PY_WS_CLASS + "]+");
+function normalizeUsername(username) {
+  var folded = pyCasefold(pyStrip(String(username)));
+  if (!folded) return "";
+  return folded.split(PY_WS_SPLIT_RE).filter(function (p) { return p !== ""; }).join(" ");
+}
+function parseResult(text) {
+  if (text === null || text === undefined) return null;
+  var lowered = pyStrip(String(text)).toLowerCase();
+  if (SUCCESS_RESULTS[lowered]) return "success";
+  if (FAILURE_RESULTS[lowered]) return "failure";
+  if (LOCKOUT_RESULTS[lowered]) return "lockout";
+  return null;
+}
+function parseBusinessHours(text) {
+  if (text === null || text === undefined) return null;
+  var m = /^(\d{1,2}):(\d{2})-(\d{1,2}):(\d{2})$/.exec(pyStrip(String(text)));
+  if (!m) return null;
+  var startHour = +m[1], startMinute = +m[2], endHour = +m[3], endMinute = +m[4];
+  if (startHour > 23 || endHour > 23) return null;
+  if (startMinute > 59 || endMinute > 59) return null;
+  var start = startHour * 60 + startMinute;
+  var end = endHour * 60 + endMinute;
+  if (end <= start) return null;
+  return [start, end];
+}
+function formatBusinessHours(hours) {
+  return p2(Math.floor(hours[0] / 60)) + ":" + p2(hours[0] % 60) + "-" +
+    p2(Math.floor(hours[1] / 60)) + ":" + p2(hours[1] % 60);
+}
+function loadUsers(text) {
+  var users = new Set();
+  String(text).split(/\r\n|[\n\r\v\f\x1c\x1d\x1e\x85\u2028\u2029]/).forEach(function (line) {
+    var stripped = pyStrip(line);
+    if (!stripped || stripped[0] === "#") return;
+    users.add(normalizeUsername(stripped));
+  });
+  return users;
+}
+function parseEvents(text, asOf) {
+  var findings = [], events = [], futureEvents = 0;
+  var rows = parseCsvRows(String(text));
+  for (var q = 0; q < rows.length; q++) {
+    for (var w = 0; w < rows[q].length; w++) {
+      if (cpLen(rows[q][w]) > 131072) {
+        throw new Error("input is not a readable CSV file: field larger than field limit (131072)");
+      }
+    }
+  }
+  if (!rows.length) throw new Error("input is empty, no header row found");
+  var header = rows[0].map(function (n) { return pyStrip(n).replace(/^\uFEFF+/, ""); });
+  var timestampColumn = findColumn(header, ["timestamp", "time", "date", "login_time"]);
+  var usernameColumn = findColumn(header, ["username", "user", "login"]);
+  var resultColumn = findColumn(header, ["result", "status", "outcome"]);
+  var ipColumn = findColumn(header, ["ip", "ip_address", "source_ip"]);
+  var required = [[timestampColumn, "timestamp"], [usernameColumn, "username"],
+    [resultColumn, "result"], [ipColumn, "ip"]];
+  for (var k = 0; k < required.length; k++) {
+    if (required[k][0] === null) {
+      throw new Error("input has no " + required[k][1] + " column (header is: " + header.join(", ") + ")");
+    }
+  }
+  var agentColumn = findColumn(header, ["user_agent", "user-agent", "ua"]);
+  var countryColumn = findColumn(header, ["country"]);
+  var roleColumn = findColumn(header, ["role"]);
+  var reasonColumn = findColumn(header, ["failure_reason", "reason", "failure reason"]);
+  var eventColumn = findColumn(header, ["event_type", "event", "type"]);
+  for (var r = 1; r < rows.length; r++) {
+    var row = rows[r], lineNumber = r + 1;
+    if (!row.length || row.every(function (c) { return pyStrip(c) === ""; })) continue;
+    if (row.length !== header.length) {
+      findings.push(Finding("row " + lineNumber, "malformed-row", "error",
+        "row has " + row.length + " fields but the header has " + header.length + ", so the row was skipped"));
+      continue;
+    }
+    var cells = new Map();
+    for (var j = 0; j < header.length; j++) cells.set(header[j], pyStrip(row[j]));
+    function cell(col) { return col === null ? "" : (cells.has(col) ? cells.get(col) : ""); }
+    var subject = "row " + lineNumber;
+    var username = cell(usernameColumn);
+    if (!username) {
+      findings.push(Finding(subject, "missing-username", "error",
+        "row has no username, so it was skipped"));
+      continue;
+    }
+    var rawTimestamp = cell(timestampColumn);
+    var timestamp = parseTimestamp(rawTimestamp);
+    if (timestamp === null) {
+      findings.push(Finding(subject, "invalid-timestamp", "error",
+        "timestamp " + pyRepr(rawTimestamp) + " is not a readable date, so the row was skipped"));
+      continue;
+    }
+    var result = parseResult(cell(resultColumn));
+    if (result === null) {
+      findings.push(Finding(subject, "invalid-result", "error",
+        "result " + pyRepr(cell(resultColumn)) + " is not success, failure, or lockout, so the row was skipped"));
+      continue;
+    }
+    if (timestamp.micro > asOf.micro) { futureEvents++; continue; }
+    events.push({
+      timestamp: timestamp, username: username, result: result,
+      ip: cell(ipColumn), userAgent: cell(agentColumn),
+      country: cell(countryColumn), role: cell(roleColumn),
+      failureReason: cell(reasonColumn), eventType: cell(eventColumn),
+      line: lineNumber
+    });
+  }
+  return { events: events, findings: findings, futureEvents: futureEvents };
+}
+function cmpMicro(a, b) { return a < b ? -1 : (a > b ? 1 : 0); }
+function sortedTimes(events, pred, keyFn) {
+  var map = new Map();
+  events.forEach(function (ev) {
+    if (!pred(ev)) return;
+    var key = keyFn(ev);
+    if (!map.has(key)) map.set(key, []);
+    map.get(key).push(ev.timestamp);
+  });
+  return map;
+}
+function maxInWindow(times, windowMicro) {
+  var bestCount = 0, bestEnd = null, left = 0;
+  for (var right = 0; right < times.length; right++) {
+    var moment = times[right];
+    while (times[left].micro <= moment.micro - windowMicro) left++;
+    var count = right - left + 1;
+    if (count > bestCount) { bestCount = count; bestEnd = moment; }
+  }
+  return [bestCount, bestEnd];
+}
+function maxDistinctInWindow(pairs, windowMicro) {
+  var bestCount = 0, bestEnd = null, counts = new Map(), left = 0;
+  for (var right = 0; right < pairs.length; right++) {
+    var moment = pairs[right][0], key = pairs[right][1];
+    while (pairs[left][0].micro <= moment.micro - windowMicro) {
+      var oldKey = pairs[left][1];
+      var c = counts.get(oldKey) - 1;
+      if (c === 0) counts.delete(oldKey); else counts.set(oldKey, c);
+      left++;
+    }
+    counts.set(key, (counts.get(key) || 0) + 1);
+    if (counts.size > bestCount) { bestCount = counts.size; bestEnd = moment; }
+  }
+  return [bestCount, bestEnd];
+}
+function sortPairs(pairs) {
+  pairs.sort(function (a, b) {
+    return cmpMicro(a[0].micro, b[0].micro) || cmpPyStr(a[1], b[1]);
+  });
+  return pairs;
+}
+function orderedEvents(events) {
+  return events.slice().sort(function (a, b) {
+    return cmpMicro(a.timestamp.micro, b.timestamp.micro) || (a.line - b.line);
+  });
+}
+function checkBruteForce(events, burstCount, burstMinutes) {
+  var findings = [];
+  var windowMicro = burstMinutes * 60n * 1000000n;
+  var byIp = sortedTimes(events,
+    function (ev) { return ev.result === "failure" && ev.ip; },
+    function (ev) { return ev.ip; });
+  Array.from(byIp.keys()).sort(cmpPyStr).forEach(function (ip) {
+    var times = byIp.get(ip).slice().sort(function (a, b) { return cmpMicro(a.micro, b.micro); });
+    var res = maxInWindow(times, windowMicro);
+    if (BigInt(res[0]) >= burstCount) {
+      findings.push(Finding(ip, "brute-force-burst", "error",
+        "IP " + ip + " had " + res[0] + " failed logins in " + burstMinutes.toString() +
+        " minutes, ending " + fmtDateTime(res[1]) +
+        ", so it looks like a brute-force attack and should be blocked"));
+    }
+  });
+  return findings;
+}
+function checkCredentialStuffing(events, stuffingUsers, burstMinutes) {
+  var findings = [];
+  var windowMicro = burstMinutes * 60n * 1000000n;
+  var byIp = new Map();
+  events.forEach(function (ev) {
+    if (ev.result === "failure" && ev.ip) {
+      if (!byIp.has(ev.ip)) byIp.set(ev.ip, []);
+      byIp.get(ev.ip).push([ev.timestamp, normalizeUsername(ev.username)]);
+    }
+  });
+  Array.from(byIp.keys()).sort(cmpPyStr).forEach(function (ip) {
+    var res = maxDistinctInWindow(sortPairs(byIp.get(ip)), windowMicro);
+    if (BigInt(res[0]) >= stuffingUsers) {
+      findings.push(Finding(ip, "credential-stuffing", "error",
+        "IP " + ip + " tried " + res[0] + " distinct usernames in " + burstMinutes.toString() +
+        " minutes, ending " + fmtDateTime(res[1]) +
+        ", so it looks like credential stuffing and should be blocked"));
+    }
+  });
+  return findings;
+}
+function displayNames(events) {
+  var display = new Map();
+  events.forEach(function (ev) {
+    var key = normalizeUsername(ev.username);
+    if (!display.has(key)) display.set(key, ev.username);
+  });
+  return display;
+}
+function checkPasswordSpraying(events, sprayIps, sprayHours) {
+  var findings = [];
+  var windowMicro = sprayHours * 3600n * 1000000n;
+  var byUser = new Map();
+  events.forEach(function (ev) {
+    if (ev.result === "failure" && ev.ip) {
+      var key = normalizeUsername(ev.username);
+      if (!byUser.has(key)) byUser.set(key, []);
+      byUser.get(key).push([ev.timestamp, ev.ip]);
+    }
+  });
+  var display = displayNames(events);
+  Array.from(byUser.keys()).sort(cmpPyStr).forEach(function (key) {
+    var res = maxDistinctInWindow(sortPairs(byUser.get(key)), windowMicro);
+    if (BigInt(res[0]) >= sprayIps) {
+      findings.push(Finding(display.get(key), "password-spraying", "error",
+        "username " + display.get(key) + " was tried from " + res[0] +
+        " distinct IPs in " + sprayHours.toString() + " hours, ending " + fmtDateTime(res[1]) +
+        ", so it looks like password spraying and the account should be checked"));
+    }
+  });
+  return findings;
+}
+function bisectRightMicro(times, value) {
+  var lo = 0, hi = times.length;
+  while (lo < hi) {
+    var mid = (lo + hi) >> 1;
+    if (value < times[mid].micro) hi = mid; else lo = mid + 1;
+  }
+  return lo;
+}
+function bisectLeftMicro(times, value) {
+  var lo = 0, hi = times.length;
+  while (lo < hi) {
+    var mid = (lo + hi) >> 1;
+    if (times[mid].micro < value) lo = mid + 1; else hi = mid;
+  }
+  return lo;
+}
+function checkSuccessAfterFailures(events) {
+  var findings = [];
+  var windowMicro = 24n * 3600n * 1000000n;
+  var byUser = sortedTimes(events,
+    function (ev) { return ev.result === "failure"; },
+    function (ev) { return normalizeUsername(ev.username); });
+  byUser.forEach(function (times) {
+    times.sort(function (a, b) { return cmpMicro(a.micro, b.micro); });
+  });
+  orderedEvents(events).forEach(function (ev) {
+    if (ev.result !== "success") return;
+    var times = byUser.get(normalizeUsername(ev.username)) || [];
+    var start = bisectRightMicro(times, ev.timestamp.micro - windowMicro);
+    var end = bisectLeftMicro(times, ev.timestamp.micro);
+    var count = end - start;
+    if (count >= 10) {
+      findings.push(Finding(ev.username, "success-after-failures", "error",
+        "username " + ev.username + " logged in successfully at " + fmtDateTime(ev.timestamp) +
+        " after " + count + " failed logins in the previous 24 hours, so the account may be " +
+        "compromised and its password should be reset"));
+    }
+  });
+  return findings;
+}
+function checkUnknownUsernames(events, knownUsers) {
+  var findings = [];
+  var failuresByUser = new Map(), display = new Map();
+  events.forEach(function (ev) {
+    if (ev.result !== "failure") return;
+    var key = normalizeUsername(ev.username);
+    failuresByUser.set(key, (failuresByUser.get(key) || 0) + 1);
+    if (!display.has(key)) display.set(key, ev.username);
+  });
+  Array.from(failuresByUser.keys()).sort(cmpPyStr).forEach(function (key) {
+    var isUnknown = knownUsers === null ? !!PROBE_USERNAMES[key] : !knownUsers.has(key);
+    if (!isUnknown) return;
+    var count = failuresByUser.get(key);
+    findings.push(Finding(display.get(key), "unknown-username", "error",
+      "username " + display.get(key) + " does not exist and had " + count +
+      " failed login" + (count !== 1 ? "s" : "") +
+      ", so it looks like a bot probing for accounts"));
+  });
+  return findings;
+}
+function weekdayOf(ts) {
+  var days = daysFromCivil(ts.y, ts.mo, ts.d);
+  return (((days + 3) % 7) + 7) % 7; // Monday = 0
+}
+function checkAdminOutsideHours(events, businessHours) {
+  var findings = [];
+  var start = businessHours[0], end = businessHours[1];
+  orderedEvents(events).forEach(function (ev) {
+    if (ev.result !== "success") return;
+    if (!ADMIN_ROLES[pyStrip(ev.role).toLowerCase()]) return;
+    var moment = ev.timestamp;
+    var wd = weekdayOf(moment);
+    var reason;
+    if (wd >= 5) {
+      reason = "on a " + WEEKDAY_NAMES[wd];
+    } else {
+      var minutes = moment.h * 60 + moment.mi;
+      if (start <= minutes && minutes < end) return;
+      reason = "at " + p2(moment.h) + ":" + p2(moment.mi) +
+        ", outside business hours " + formatBusinessHours(businessHours);
+    }
+    findings.push(Finding(ev.username, "admin-outside-hours", "warning",
+      "administrator " + ev.username + " logged in successfully " + reason +
+      ", so check whether that login was expected"));
+  });
+  return findings;
+}
+function checkNewIpLogins(events) {
+  var findings = [];
+  var seenIps = new Map();
+  orderedEvents(events).forEach(function (ev) {
+    var key = normalizeUsername(ev.username);
+    if (!seenIps.has(key)) seenIps.set(key, new Set());
+    var seen = seenIps.get(key);
+    if (ev.result === "success" && ev.ip) {
+      if (seen.size && !seen.has(ev.ip)) {
+        findings.push(Finding(ev.username, "new-ip-login", "warning",
+          "username " + ev.username + " logged in successfully from IP " + ev.ip +
+          " at " + fmtDateTime(ev.timestamp) +
+          ", an IP never seen before for that user, so check whether that login was expected"));
+      }
+    }
+    if (ev.ip) seen.add(ev.ip);
+  });
+  return findings;
+}
+function checkLockoutAftermath(events) {
+  var findings = [];
+  var windowMicro = 60n * 60n * 1000000n;
+  var failuresByIp = new Map(), lockoutsByIp = new Map();
+  events.forEach(function (ev) {
+    if (!ev.ip) return;
+    if (ev.result === "failure") {
+      if (!failuresByIp.has(ev.ip)) failuresByIp.set(ev.ip, []);
+      failuresByIp.get(ev.ip).push(ev.timestamp);
+    } else if (ev.result === "lockout") {
+      if (!lockoutsByIp.has(ev.ip)) lockoutsByIp.set(ev.ip, []);
+      lockoutsByIp.get(ev.ip).push(ev.timestamp);
+    }
+  });
+  failuresByIp.forEach(function (times) {
+    times.sort(function (a, b) { return cmpMicro(a.micro, b.micro); });
+  });
+  Array.from(lockoutsByIp.keys()).sort(cmpPyStr).forEach(function (ip) {
+    var times = failuresByIp.get(ip) || [];
+    var bestCount = 0, bestLockout = null;
+    lockoutsByIp.get(ip).slice()
+      .sort(function (a, b) { return cmpMicro(a.micro, b.micro); })
+      .forEach(function (lockout) {
+        var start = bisectRightMicro(times, lockout.micro);
+        var end = bisectRightMicro(times, lockout.micro + windowMicro);
+        var count = end - start;
+        if (count > bestCount) { bestCount = count; bestLockout = lockout; }
+      });
+    if (bestCount >= 3) {
+      findings.push(Finding(ip, "lockout-aftermath", "error",
+        "IP " + ip + " had " + bestCount + " failed logins in the 60 minutes after a lockout at " +
+        fmtDateTime(bestLockout) + ", so the lockout did not block it and it should be blocked"));
+    }
+  });
+  return findings;
+}
+function audit(events, knownUsers, burstCount, burstMinutes, stuffingUsers, sprayIps, sprayHours, businessHours) {
+  var findings = [];
+  findings = findings.concat(checkBruteForce(events, burstCount, burstMinutes));
+  findings = findings.concat(checkCredentialStuffing(events, stuffingUsers, burstMinutes));
+  findings = findings.concat(checkPasswordSpraying(events, sprayIps, sprayHours));
+  findings = findings.concat(checkSuccessAfterFailures(events));
+  findings = findings.concat(checkUnknownUsernames(events, knownUsers));
+  findings = findings.concat(checkAdminOutsideHours(events, businessHours));
+  findings = findings.concat(checkNewIpLogins(events));
+  findings = findings.concat(checkLockoutAftermath(events));
+  return findings;
+}
+function truncateText(text, width) {
+  if (cpLen(text) <= width) return text;
+  return truncCp(text, width - 3) + "...";
+}
+function ipOffenderTable(events, findings) {
+  var counts = new Map();
+  findings.forEach(function (f) {
+    var pair = counts.get(f.subject) || [0, 0];
+    if (f.severity === "error") pair[0]++; else pair[1]++;
+    counts.set(f.subject, pair);
+  });
+  var stats = new Map();
+  events.forEach(function (ev) {
+    if (!ev.ip) return;
+    if (!stats.has(ev.ip)) {
+      stats.set(ev.ip, { failures: 0, successes: 0, lockouts: 0, usernames: new Set() });
+    }
+    var row = stats.get(ev.ip);
+    if (ev.result === "failure") row.failures++;
+    else if (ev.result === "success") row.successes++;
+    else if (ev.result === "lockout") row.lockouts++;
+    row.usernames.add(normalizeUsername(ev.username));
+  });
+  var rows = [];
+  Array.from(stats.keys()).sort(cmpPyStr).forEach(function (ip) {
+    var pair = counts.get(ip) || [0, 0];
+    var errors = pair[0], warnings = pair[1];
+    rows.push({
+      ip: ip, failures: stats.get(ip).failures,
+      successes: stats.get(ip).successes, lockouts: stats.get(ip).lockouts,
+      usernames: stats.get(ip).usernames.size, errors: errors,
+      warnings: warnings, findings: errors + warnings,
+      risk: errors > 0 ? "high" : (warnings > 0 ? "medium" : "clean")
+    });
+  });
+  rows.sort(function (a, b) {
+    return (b.errors - a.errors) || (b.warnings - a.warnings) || cmpPyStr(a.ip, b.ip);
+  });
+  return rows;
+}
+function usernameOffenderTable(events, findings) {
+  var counts = new Map();
+  findings.forEach(function (f) {
+    var key = normalizeUsername(f.subject);
+    var pair = counts.get(key) || [0, 0];
+    if (f.severity === "error") pair[0]++; else pair[1]++;
+    counts.set(key, pair);
+  });
+  var stats = new Map(), display = new Map();
+  events.forEach(function (ev) {
+    var key = normalizeUsername(ev.username);
+    if (!display.has(key)) display.set(key, ev.username);
+    if (!stats.has(key)) stats.set(key, { failures: 0, successes: 0, ips: new Set() });
+    var row = stats.get(key);
+    if (ev.result === "failure") row.failures++;
+    else if (ev.result === "success") row.successes++;
+    if (ev.ip) row.ips.add(ev.ip);
+  });
+  var rows = [];
+  Array.from(stats.keys()).sort(cmpPyStr).forEach(function (key) {
+    var pair = counts.get(key) || [0, 0];
+    var errors = pair[0], warnings = pair[1];
+    rows.push({
+      username: display.get(key), failures: stats.get(key).failures,
+      successes: stats.get(key).successes, ips: stats.get(key).ips.size,
+      errors: errors, warnings: warnings, findings: errors + warnings,
+      risk: errors > 0 ? "high" : (warnings > 0 ? "medium" : "clean")
+    });
+  });
+  rows.sort(function (a, b) {
+    return (b.errors - a.errors) || (b.warnings - a.warnings) ||
+      cmpPyStr(pyCasefold(a.username), pyCasefold(b.username));
+  });
+  return rows;
+}
+function summarize(events, findings, futureEvents) {
+  var errors = 0, warnings = 0;
+  function countRule(name) {
+    return findings.filter(function (f) { return f.rule === name; }).length;
+  }
+  findings.forEach(function (f) { if (f.severity === "error") errors++; else warnings++; });
+  var distinctIps = new Set(), distinctUsers = new Set();
+  events.forEach(function (ev) {
+    if (ev.ip) distinctIps.add(ev.ip);
+    distinctUsers.add(normalizeUsername(ev.username));
+  });
+  function countResult(name) {
+    return events.filter(function (ev) { return ev.result === name; }).length;
+  }
+  var badData = ["malformed-row", "missing-username", "invalid-timestamp", "invalid-result"]
+    .reduce(function (acc, name) { return acc + countRule(name); }, 0);
+  return {
+    events: events.length, findings: findings.length,
+    errors: errors, warnings: warnings,
+    successes: countResult("success"), failures: countResult("failure"),
+    lockouts: countResult("lockout"), distinct_ips: distinctIps.size,
+    distinct_usernames: distinctUsers.size, future_events: futureEvents,
+    brute_force_bursts: countRule("brute-force-burst"),
+    credential_stuffing: countRule("credential-stuffing"),
+    password_spraying: countRule("password-spraying"),
+    success_after_failures: countRule("success-after-failures"),
+    unknown_usernames: countRule("unknown-username"),
+    admin_outside_hours: countRule("admin-outside-hours"),
+    new_ip_logins: countRule("new-ip-login"),
+    lockout_aftermath: countRule("lockout-aftermath"),
+    bad_data: badData,
+    ip_table: ipOffenderTable(events, findings),
+    username_table: usernameOffenderTable(events, findings)
+  };
+}
+function renderText(findings, summary) {
+  var lines = findings.map(findingStr);
+  lines.push("");
+  lines.push("Events: " + summary.events + ", findings: " + summary.findings +
+    ", errors: " + summary.errors + ", warnings: " + summary.warnings);
+  lines.push("Successes: " + summary.successes + ", failures: " + summary.failures +
+    ", lockouts: " + summary.lockouts + ", distinct IPs: " + summary.distinct_ips +
+    ", distinct usernames: " + summary.distinct_usernames +
+    ", future events: " + summary.future_events);
+  lines.push("Brute-force bursts: " + summary.brute_force_bursts +
+    ", credential stuffing: " + summary.credential_stuffing +
+    ", password spraying: " + summary.password_spraying +
+    ", success after failures: " + summary.success_after_failures +
+    ", unknown usernames: " + summary.unknown_usernames +
+    ", admin outside hours: " + summary.admin_outside_hours +
+    ", new IP logins: " + summary.new_ip_logins +
+    ", lockout aftermath: " + summary.lockout_aftermath +
+    ", bad data: " + summary.bad_data);
+  lines.push("");
+  lines.push("IP offender table:");
+  lines.push(padRightCp("ip", 15) + " " + padLeftCp("failures", 8) + " " +
+    padLeftCp("successes", 9) + " " + padLeftCp("lockouts", 8) + " " +
+    padLeftCp("users", 5) + " " + padLeftCp("findings", 8) + " " + padLeftCp("risk", 6));
+  summary.ip_table.forEach(function (row) {
+    lines.push(padRightCp(truncateText(row.ip, 15), 15) + " " +
+      padLeftCp(String(row.failures), 8) + " " +
+      padLeftCp(String(row.successes), 9) + " " +
+      padLeftCp(String(row.lockouts), 8) + " " +
+      padLeftCp(String(row.usernames), 5) + " " +
+      padLeftCp(String(row.findings), 8) + " " +
+      padLeftCp(row.risk, 6));
+  });
+  lines.push("");
+  lines.push("Username offender table:");
+  lines.push(padRightCp("username", 15) + " " + padLeftCp("failures", 8) + " " +
+    padLeftCp("successes", 9) + " " + padLeftCp("ips", 3) + " " +
+    padLeftCp("findings", 8) + " " + padLeftCp("risk", 6));
+  summary.username_table.forEach(function (row) {
+    lines.push(padRightCp(truncateText(row.username, 15), 15) + " " +
+      padLeftCp(String(row.failures), 8) + " " +
+      padLeftCp(String(row.successes), 9) + " " +
+      padLeftCp(String(row.ips), 3) + " " +
+      padLeftCp(String(row.findings), 8) + " " +
+      padLeftCp(row.risk, 6));
+  });
+  if (summary.findings === 0) {
+    lines.push("");
+    lines.push("All logins clean.");
+  }
+  return lines.join("\n") + "\n";
+}
+function renderJson(findings, summary) {
+  var findingsList = findings.map(function (f) {
+    return { subject: f.subject, rule: f.rule, severity: f.severity, message: f.message };
+  });
+  var finalObj = {};
+  Object.keys(summary).forEach(function (k) {
+    finalObj[k] = k === "findings" ? findingsList : summary[k];
+  });
+  return pyJson(finalObj, 0) + "\n";
+}
+function parsePositiveIntOption(v, defValue, flagName) {
+  if (v === undefined || v === null || v === "") return defValue;
+  var t = pyStrip(String(v));
+  var m = /^([+-]?)([0-9](?:_?[0-9])*)$/.exec(t);
+  if (!m) {
+    throw new Error("argument " + flagName + ": " + pyRepr(String(v)) + " is not a valid whole number");
+  }
+  var value = BigInt(m[2].replace(/_/g, ""));
+  if (m[1] === "-") value = -value;
+  if (value < 1n) {
+    throw new Error("argument " + flagName + ": value must be at least 1");
+  }
+  return value;
+}
+window.runTool = function (csvText, options) {
+  options = options || {};
+  try {
+    var burstCount = parsePositiveIntOption(options.burstCount, 10n, "--burst-count");
+    var burstMinutes = parsePositiveIntOption(options.burstMinutes, 60n, "--burst-minutes");
+    var stuffingUsers = parsePositiveIntOption(options.stuffingUsers, 5n, "--stuffing-users");
+    var sprayIps = parsePositiveIntOption(options.sprayIps, 5n, "--spray-ips");
+    var sprayHours = parsePositiveIntOption(options.sprayHours, 24n, "--spray-hours");
+    var businessHours = [8 * 60, 18 * 60];
+    if (options.businessHours !== undefined && options.businessHours !== null &&
+        String(options.businessHours) !== "") {
+      businessHours = parseBusinessHours(String(options.businessHours));
+      if (businessHours === null) {
+        throw new Error("argument --business-hours: " + pyRepr(String(options.businessHours)) +
+          " is not a valid business hours range, use HH:MM-HH:MM with the end after the start");
+      }
+    }
+    if (burstMinutes > 1439999998560n || sprayHours > 23999999976n) {
+      throw new Error("time window is too large");
+    }
+    var asOf;
+    if (options.asOf === undefined || options.asOf === null || String(options.asOf) === "") {
+      asOf = nowTs();
+    } else {
+      asOf = parseTimestamp(String(options.asOf));
+      if (asOf === null) {
+        return "ERROR: --as-of " + pyRepr(String(options.asOf)) + " is not a readable date\n";
+      }
+    }
+    var knownUsers = (options.usersText === undefined || options.usersText === null)
+      ? null : loadUsers(String(options.usersText));
+    var parsed = parseEvents(csvText === undefined || csvText === null ? "" : String(csvText), asOf);
+    var findings = parsed.findings.concat(audit(parsed.events, knownUsers,
+      burstCount, burstMinutes, stuffingUsers, sprayIps, sprayHours, businessHours));
+    var summary = summarize(parsed.events, findings, parsed.futureEvents);
+    if (options.json) return renderJson(findings, summary);
+    return renderText(findings, summary);
+  } catch (e) {
+    return "ERROR: " + e.message + "\n";
+  }
+};
+
+function pyJsonEscape(s) {
+  var out = '"';
+  for (var i = 0; i < s.length; i++) {
+    var c = s.charCodeAt(i), ch = s[i];
+    if (ch === '"') out += '\\"';
+    else if (ch === "\\") out += "\\\\";
+    else if (ch === "\n") out += "\\n";
+    else if (ch === "\r") out += "\\r";
+    else if (ch === "\t") out += "\\t";
+    else if (ch === "\b") out += "\\b";
+    else if (ch === "\f") out += "\\f";
+    else if (c < 0x20 || c > 0x7e) {
+      var hex = c.toString(16);
+      while (hex.length < 4) hex = "0" + hex;
+      out += "\\u" + hex;
+    } else out += ch;
+  }
+  return out + '"';
+}
+function pyJson(value, ind) {
+  var pad = " ".repeat(ind), pad2 = " ".repeat(ind + 2);
+  if (value === null) return "null";
+  if (value === true) return "true";
+  if (value === false) return "false";
+  if (typeof value === "bigint") return value.toString();
+  if (value && value.__raw !== undefined) return value.__raw;
+  if (typeof value === "number") return String(value);
+  if (typeof value === "string") return pyJsonEscape(value);
+  if (Array.isArray(value)) {
+    if (!value.length) return "[]";
+    return "[\n" + value.map(function (item) {
+      return pad2 + pyJson(item, ind + 2);
+    }).join(",\n") + "\n" + pad + "]";
+  }
+  var keys = Object.keys(value);
+  if (!keys.length) return "{}";
+  return "{\n" + keys.map(function (k) {
+    return pad2 + pyJsonEscape(k) + ": " + pyJson(value[k], ind + 2);
+  }).join(",\n") + "\n" + pad + "}";
+}
+</script>
+<script>
+var SAMPLE = "timestamp,username,result,ip,user_agent,country,role,failure_reason,event_type\n2026-12-04 07:59,alice,success,203.0.113.10,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,administrator,,login\n2026-12-04 08:00,alice,success,203.0.113.10,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,administrator,,login\n2026-12-04 09:00,alice,success,203.0.113.10,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,administrator,,login\n2026-12-04 10:00,alice,success,203.0.113.10,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,administrator,,login\n2026-12-04 11:00,alice,success,198.51.100.7,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,administrator,,login\n2026-12-04 18:00,alice,success,203.0.113.10,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,administrator,,login\n2026-12-05 10:00,alice,success,203.0.113.10,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,administrator,,login\n2026-12-04 12:00,bob,failure,45.33.22.11,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,editor,incorrect password,login\n2026-12-04 12:01,bob,failure,45.33.22.11,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,editor,incorrect password,login\n2026-12-04 12:02,bob,failure,45.33.22.11,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,editor,incorrect password,login\n2026-12-04 12:03,bob,failure,45.33.22.11,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,editor,incorrect password,login\n2026-12-04 12:04,bob,failure,45.33.22.11,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,editor,incorrect password,login\n2026-12-04 12:05,bob,failure,45.33.22.11,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,editor,incorrect password,login\n2026-12-04 12:06,bob,failure,45.33.22.11,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,editor,incorrect password,login\n2026-12-04 12:07,bob,failure,45.33.22.11,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,editor,incorrect password,login\n2026-12-04 12:08,bob,failure,45.33.22.11,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,editor,incorrect password,login\n2026-12-04 12:09,bob,failure,45.33.22.11,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,editor,incorrect password,login\n2026-12-04 12:10,bob,failure,45.33.22.11,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,editor,incorrect password,login\n2026-12-04 12:11,bob,failure,45.33.22.11,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,editor,incorrect password,login\n2026-12-04 12:35,bob,success,45.33.22.11,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,editor,,login\n2026-12-04 13:00,carol,failure,45.33.22.12,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,subscriber,incorrect password,login\n2026-12-04 13:01,carol,failure,45.33.22.12,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,subscriber,incorrect password,login\n2026-12-04 13:02,carol,failure,45.33.22.12,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,subscriber,incorrect password,login\n2026-12-04 13:03,carol,failure,45.33.22.12,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,subscriber,incorrect password,login\n2026-12-04 13:04,carol,failure,45.33.22.12,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,subscriber,incorrect password,login\n2026-12-04 13:05,carol,failure,45.33.22.12,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,subscriber,incorrect password,login\n2026-12-04 13:06,carol,failure,45.33.22.12,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,subscriber,incorrect password,login\n2026-12-04 13:07,carol,failure,45.33.22.12,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,subscriber,incorrect password,login\n2026-12-04 13:08,carol,failure,45.33.22.12,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,subscriber,incorrect password,login\n2026-12-04 13:09,carol,failure,45.33.22.12,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,subscriber,incorrect password,login\n2026-12-04 14:00,dave,failure,45.33.22.13,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,subscriber,incorrect password,login\n2026-12-04 14:01,dave,failure,45.33.22.13,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,subscriber,incorrect password,login\n2026-12-04 14:02,dave,failure,45.33.22.13,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,subscriber,incorrect password,login\n2026-12-04 14:03,dave,failure,45.33.22.13,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,subscriber,incorrect password,login\n2026-12-04 14:04,dave,failure,45.33.22.13,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,subscriber,incorrect password,login\n2026-12-04 14:05,dave,failure,45.33.22.13,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,subscriber,incorrect password,login\n2026-12-04 14:06,dave,failure,45.33.22.13,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,subscriber,incorrect password,login\n2026-12-04 14:07,dave,failure,45.33.22.13,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,subscriber,incorrect password,login\n2026-12-04 14:08,dave,failure,45.33.22.13,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,subscriber,incorrect password,login\n2026-12-04 15:00,eve,failure,45.33.22.14,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,subscriber,incorrect password,login\n2026-12-04 16:00,eve,failure,45.33.22.14,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,subscriber,incorrect password,login\n2026-12-04 16:01,eve,failure,45.33.22.14,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,subscriber,incorrect password,login\n2026-12-04 16:02,eve,failure,45.33.22.14,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,subscriber,incorrect password,login\n2026-12-04 16:03,eve,failure,45.33.22.14,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,subscriber,incorrect password,login\n2026-12-04 16:04,eve,failure,45.33.22.14,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,subscriber,incorrect password,login\n2026-12-04 16:05,eve,failure,45.33.22.14,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,subscriber,incorrect password,login\n2026-12-04 16:06,eve,failure,45.33.22.14,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,subscriber,incorrect password,login\n2026-12-04 16:07,eve,failure,45.33.22.14,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,subscriber,incorrect password,login\n2026-12-04 16:08,eve,failure,45.33.22.14,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,subscriber,incorrect password,login\n2026-12-04 17:00,mallory,failure,91.198.5.20,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,,incorrect password,login\n2026-12-04 17:01,oscar,failure,91.198.5.20,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,,incorrect password,login\n2026-12-04 17:02,peggy,failure,91.198.5.20,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,,incorrect password,login\n2026-12-04 17:03,trent,failure,91.198.5.20,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,,incorrect password,login\n2026-12-04 17:04,victor,failure,91.198.5.20,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,,incorrect password,login\n2026-12-04 17:05,walter,failure,91.198.5.20,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,,incorrect password,login\n2026-12-04 17:10,mallory,failure,91.198.5.21,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,,incorrect password,login\n2026-12-04 17:11,oscar,failure,91.198.5.21,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,,incorrect password,login\n2026-12-04 17:12,peggy,failure,91.198.5.21,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,,incorrect password,login\n2026-12-04 17:13,trent,failure,91.198.5.21,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,,incorrect password,login\n2026-12-04 17:14,victor,failure,91.198.5.21,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,,incorrect password,login\n2026-12-04 17:20,mallory,failure,91.198.5.22,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,,incorrect password,login\n2026-12-04 17:21,oscar,failure,91.198.5.22,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,,incorrect password,login\n2026-12-04 17:22,peggy,failure,91.198.5.22,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,,incorrect password,login\n2026-12-04 17:23,trent,failure,91.198.5.22,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,,incorrect password,login\n2026-12-04 09:00,erin,failure,203.0.113.50,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,subscriber,incorrect password,login\n2026-12-04 11:00,erin,failure,203.0.113.51,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,subscriber,incorrect password,login\n2026-12-04 13:00,erin,failure,203.0.113.52,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,subscriber,incorrect password,login\n2026-12-04 15:00,erin,failure,203.0.113.53,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,subscriber,incorrect password,login\n2026-12-04 17:00,erin,failure,203.0.113.54,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,subscriber,incorrect password,login\n2026-12-04 09:30,frank,failure,203.0.113.60,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,subscriber,incorrect password,login\n2026-12-04 11:30,frank,failure,203.0.113.61,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,subscriber,incorrect password,login\n2026-12-04 13:30,frank,failure,203.0.113.62,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,subscriber,incorrect password,login\n2026-12-04 15:30,frank,failure,203.0.113.63,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,subscriber,incorrect password,login\n2026-12-04 08:30,admin,failure,185.220.1.5,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,,incorrect password,login\n2026-12-04 08:31,root,failure,185.220.1.6,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,,incorrect password,login\n2026-12-04 08:32,test,failure,185.220.1.7,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,,incorrect password,login\n2026-12-04 08:33,user,failure,185.220.1.8,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,,incorrect password,login\n2026-12-04 08:34,administrator,failure,185.220.1.9,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,,incorrect password,login\n2026-12-04 18:00,oscar,lockout,103.21.5.9,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,,too many failed attempts,login\n2026-12-04 18:05,oscar,failure,103.21.5.9,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,,incorrect password,login\n2026-12-04 18:10,oscar,failure,103.21.5.9,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,,incorrect password,login\n2026-12-04 18:15,oscar,failure,103.21.5.9,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,,incorrect password,login\n2026-12-04 18:20,oscar,failure,103.21.5.9,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,,incorrect password,login\n2026-12-04 19:00,peggy,lockout,103.21.5.10,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,,too many failed attempts,login\n2026-12-04 19:05,peggy,failure,103.21.5.10,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,,incorrect password,login\n2026-12-04 08:00,heidi,failure,198.51.100.30,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,subscriber,incorrect password,login\n2026-12-04 09:00,heidi,failure,198.51.100.30,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,subscriber,incorrect password,login\n2026-12-04 10:00,heidi,failure,198.51.100.30,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,subscriber,incorrect password,login\n2026-12-04 11:00,heidi,failure,198.51.100.30,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,subscriber,incorrect password,login\n2026-12-04 12:00,heidi,failure,198.51.100.30,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,subscriber,incorrect password,login\n2026-12-04 13:00,heidi,failure,198.51.100.30,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,subscriber,incorrect password,login\n2026-12-04 14:00,heidi,failure,198.51.100.30,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,subscriber,incorrect password,login\n2026-12-04 15:00,heidi,failure,198.51.100.30,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,subscriber,incorrect password,login\n2026-12-04 16:00,heidi,failure,198.51.100.30,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,subscriber,incorrect password,login\n2026-12-04 17:00,heidi,failure,198.51.100.30,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,subscriber,incorrect password,login\n2026-12-04 20:00,heidi,success,198.51.100.30,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,subscriber,,login\n2026-12-04 08:00,grace,failure,198.51.100.31,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,subscriber,incorrect password,login\n2026-12-04 09:00,grace,failure,198.51.100.31,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,subscriber,incorrect password,login\n2026-12-04 10:00,grace,failure,198.51.100.31,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,subscriber,incorrect password,login\n2026-12-04 11:00,grace,failure,198.51.100.31,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,subscriber,incorrect password,login\n2026-12-04 12:00,grace,failure,198.51.100.31,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,subscriber,incorrect password,login\n2026-12-04 13:00,grace,failure,198.51.100.31,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,subscriber,incorrect password,login\n2026-12-04 14:00,grace,failure,198.51.100.31,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,subscriber,incorrect password,login\n2026-12-04 15:00,grace,failure,198.51.100.31,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,subscriber,incorrect password,login\n2026-12-04 16:00,grace,failure,198.51.100.31,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,subscriber,incorrect password,login\n2026-12-04 20:00,grace,success,198.51.100.31,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,subscriber,,login\n2026-12-04 21:00,ivan,failure\nnot-a-date,judy,failure,203.0.113.99,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,subscriber,incorrect password,login\n2026-12-04 21:30,karl,maybe,203.0.113.99,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,subscriber,,login\n2026-12-04 21:35,,failure,203.0.113.99,Mozilla/5.0 (Windows NT 10.0; Win64; x64),US,subscriber,incorrect password,login\n";
+var USERS_SAMPLE = "# Real usernames on this site, one per line\nalice\nbob\ncarol\ndave\neve\nerin\nfrank\ngrace\nheidi\n";
+var inputEl = document.getElementById("input");
+var usersEl = document.getElementById("users-input");
+var outEl = document.getElementById("out");
+var formatEl = document.getElementById("opt-format");
+var asOfEl = document.getElementById("opt-asof");
+var burstCountEl = document.getElementById("opt-burst-count");
+var burstMinutesEl = document.getElementById("opt-burst-minutes");
+var stuffingEl = document.getElementById("opt-stuffing");
+var sprayIpsEl = document.getElementById("opt-spray-ips");
+var sprayHoursEl = document.getElementById("opt-spray-hours");
+var businessEl = document.getElementById("opt-business");
+var lastReport = "";
+function readFileInto(el, input) {
+  input.addEventListener("change", function (ev) {
+    var f = ev.target.files && ev.target.files[0];
+    if (!f) return;
+    var reader = new FileReader();
+    reader.onload = function () { el.value = String(reader.result || ""); };
+    reader.readAsText(f);
+  });
+}
+readFileInto(inputEl, document.getElementById("file"));
+readFileInto(usersEl, document.getElementById("users-file"));
+function runNow() {
+  var options = {
+    burstCount: burstCountEl.value,
+    burstMinutes: burstMinutesEl.value,
+    stuffingUsers: stuffingEl.value,
+    sprayIps: sprayIpsEl.value,
+    sprayHours: sprayHoursEl.value,
+    businessHours: businessEl.value,
+    asOf: asOfEl.value,
+    json: formatEl.value === "json",
+    usersText: usersEl.value === "" ? null : usersEl.value
+  };
+  try {
+    lastReport = window.runTool(inputEl.value, options);
+    outEl.textContent = lastReport;
+  } catch (e) {
+    lastReport = "ERROR: " + e.message + "\n";
+    outEl.textContent = lastReport;
+  }
+}
+function loadSample() {
+  inputEl.value = SAMPLE;
+  usersEl.value = USERS_SAMPLE;
+  burstCountEl.value = "10";
+  burstMinutesEl.value = "60";
+  stuffingEl.value = "5";
+  sprayIpsEl.value = "5";
+  sprayHoursEl.value = "24";
+  businessEl.value = "08:00-18:00";
+  asOfEl.value = "2026-12-06";
+}
+document.getElementById("sample").addEventListener("click", function () {
+  loadSample();
+  runNow();
+});
+document.getElementById("run").addEventListener("click", runNow);
+document.getElementById("download").addEventListener("click", function () {
+  var text = lastReport || outEl.textContent;
+  var blob = new Blob([text], { type: "text/plain" });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement("a");
+  a.href = url;
+  a.download = formatEl.value === "json" ? "wp-login-report.json" : "wp-login-report.txt";
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+});
+loadSample();
+runNow();
+</script>
+</body>
+</html>
