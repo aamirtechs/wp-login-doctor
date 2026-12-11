@@ -453,7 +453,7 @@ def parse_csv(handle, as_of):
             "result": result,
             "ip": cells[ip_column],
             "user_agent": (cells[agent_column]
-                           if agent_column else ""),
+                           if agent_column else None),
             "country": (cells[country_column]
                         if country_column else ""),
             "role": (cells[role_column]
@@ -717,6 +717,31 @@ def check_new_ip_logins(events):
     return findings
 
 
+def check_empty_user_agents(events):
+    """Flag successful logins with no user agent recorded.
+
+    Events from an export without a user agent column carry None
+    instead of a blank string, so they are skipped.
+    """
+    findings = []
+    ordered = sorted(events,
+                     key=lambda item: (item["timestamp"],
+                                       item["line"]))
+    for event in ordered:
+        if event["result"] != "success":
+            continue
+        agent = event["user_agent"]
+        if agent is not None and not agent.strip():
+            findings.append(Finding(
+                event["username"], "empty-user-agent", "warning",
+                "username %s logged in successfully at %s with no "
+                "user agent recorded, which is how scripts and "
+                "bots often look"
+                % (event["username"],
+                   event["timestamp"].strftime("%Y-%m-%d %H:%M"))))
+    return findings
+
+
 def check_lockout_aftermath(events):
     """Flag IPs that kept failing after a lockout event."""
     findings = []
@@ -776,6 +801,7 @@ def audit(events, known_users=None,
     findings.extend(check_admin_outside_hours(events,
                                               business_hours))
     findings.extend(check_new_ip_logins(events))
+    findings.extend(check_empty_user_agents(events))
     findings.extend(check_lockout_aftermath(events))
     return findings
 

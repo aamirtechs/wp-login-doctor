@@ -1,5 +1,13 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+* `empty-user-agent` warning for a successful login with no user
+  agent recorded (skipped when the export has no user agent
+  column).
+
 ## 1.0.0 - 2026-12-07
 
 Initial release.
